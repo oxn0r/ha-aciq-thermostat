@@ -21,7 +21,7 @@ furnace system: set `heat_source: electric` on the card (or *Heat source* in its
 | System type | Outdoor | Indoor | Detected from | Seen on |
 |---|---|---|---|---|
 | Heat pump + furnace (dual fuel) | heat pump | coil on a furnace | communicating, `aux_heat_open` 1; 24 V O/B + W1, Taux 2 | ACiQ heat pump + gas furnace (communicating) |
-| Heat pump | heat pump | air handler | communicating, `aux_heat_open` 0; 24 V O/B, no W | Midea EVOX G3 ([#8](https://github.com/oxn0r/ha-aciq-thermostat/issues/8)), Midea ([#13](https://github.com/oxn0r/ha-aciq-thermostat/issues/13)), [#16](https://github.com/oxn0r/ha-aciq-thermostat/issues/16) (communicating) |
+| Heat pump | heat pump | air handler | communicating, `aux_heat_open` 0; 24 V O/B, no W | Midea EVOX G3 ([#8](https://github.com/oxn0r/ha-aciq-thermostat/issues/8)), Midea ([#13](https://github.com/oxn0r/ha-aciq-thermostat/issues/13)), [#16](https://github.com/oxn0r/ha-aciq-thermostat/issues/16), MrCool Universal ([#9](https://github.com/oxn0r/ha-aciq-thermostat/issues/9)) (communicating) |
 | Heat pump + electric heat | heat pump | air handler with heat strips | 24 V O/B + W1, Taux 1; communicating: card setting | – |
 | Heat pump + boiler (hydro-air) | heat pump | air handler with a hot-water coil | 24 V O/B + W1 + G, Taux 3 | two-stage heat pump, hydronic boiler on W1 ([#5](https://github.com/oxn0r/ha-aciq-thermostat/issues/5)) |
 | Air conditioner + furnace | air conditioner | coil on a furnace | 24 V Y1 + W1, no O/B | – |

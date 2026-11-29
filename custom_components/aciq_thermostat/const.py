@@ -139,7 +139,9 @@ DEFROST_OFF_F = 55.0
 # TL04-1 with a dual-fuel heat pump (2026-11-22..26: 43 defrosts, 44 protection windows, all value 2;
 # the extra window was a defrost during a connection gap). It starts 1-3 min before the coils swap,
 # so it turns Defrost on earlier and catches short reversals the coil rule misses; the coil rule
-# still holds it on until the defrost ends.
+# still holds it on until the defrost ends. Not every unit reports it: a MrCool Universal (#9,
+# 2026-11-23..28) kept protect_state, four_valve and oil_return at 0 through every defrost, and the
+# coil rule alone caught all of them to the second.
 DEFROST_PROTECT_STATE = 2
 
 # Auto setpoint type (dev_app temp_zone_control): one setpoint or a heat/cool range
