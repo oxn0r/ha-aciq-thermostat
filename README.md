@@ -144,7 +144,7 @@ You'll then see the pre-flight results. Submitting deploys the daemon.
 | **Outdoor temperature** | sensor | outdoor unit T4 |
 | Indoor coil / Outdoor coil temperature | sensor | T2A / T3 |
 | **Compressor frequency** | sensor (Hz) | inverter speed; 0 = off. Attributes: raw indoor-unit bits for mapping defrost ([#9](https://github.com/oxn0r/ha-aciq-thermostat/issues/9)) |
-| Blower stage | sensor | 0 off, 1 low … 4 (high stages seen with the furnace) |
+| Blower stage | sensor | ACiQ indoor units: 0 off, 1 low … 4 (high stages seen with the furnace). MrCool air handlers report a raw speed instead, about 30 to 100+, that follows the load |
 | Setpoint · Mode · Fan setting | sensor | |
 | **Dry duration** | select | 15 / 30 / 45 / 60 min: the thermostat's own Dry duration, the same value the screen shows (communicating systems) |
 | **Dry time left** | sensor (min) | the screen's Dry countdown; 0 when not drying. Attribute `ends_at` (communicating systems) |

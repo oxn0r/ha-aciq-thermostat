@@ -310,7 +310,21 @@ test("emergency heat and an unknown system type", () => {
 test("a raw blower speed instead of a stage", () => {
   const html = equip({ system: "heat_pump", outdoor_unit: "heat_pump", heat_source: "none" }, { ...STATES.heat, stage: 118 });
   assert.ok(html.includes(">Blower 118<"));
-  assert.ok(html.includes("animation-duration:0.75s"));
+  assert.ok(html.includes("animation-duration:0.6s"));
+  // #17: a MrCool's speed runs 30 to 100+; the spin follows it, in steps that divide the 3 s loop
+  const dur = (v) => equip({ system: "heat_pump", outdoor_unit: "heat_pump", heat_source: "none" },
+    { ...STATES.heat, stage: v }).match(/transform-origin:205px [\d.]+px;animation-duration:([\d.]+)s/)[1];
+  assert.deepEqual([30, 55, 75, 100].map(dur), ["1.5", "1", "0.75", "0.6"]);
+});
+
+test("a heat pump turned down still draws a warm coil and supply (#17)", () => {
+  const sys = { system: "heat_pump", outdoor_unit: "heat_pump", heat_source: "none" };
+  const warm = (st) => /class="duct" stroke="#ff8a50"/.test(equip(sys, st));
+  assert.ok(warm({ ...STATES.heat, hz: 15, coil: 77 }));          // room 70.4: 77 F coil is heating it
+  assert.ok(!warm({ ...STATES.heat, hz: 15, coil: 72 }));         // within 3 F of the room: neutral
+  const fan = { mode: "fan_only", action: "fan", blow: true, stage: 1, coil: 77 };
+  assert.ok(!warm(fan) && /class="duct" stroke="#9aa4b1"/.test(equip(sys, fan)));   // fan only: the fixed band, 77 is neutral
+  assert.ok(/class="duct" stroke="#6aa9ff"/.test(equip(sys, { ...STATES.cool, coil: 64 })));   // cooling below room
 });
 
 test("every animation period divides the 3 s media loop", () => {

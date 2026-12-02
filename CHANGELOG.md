@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.1 — 2026-12-02
+### Fixed
+- System card: while the heat pump runs, the indoor coil and supply air are colored against the room
+  temperature, so a heat pump turned down low (a 75–80 °F coil) shows as heating instead of neutral gray
+  ([#17](https://github.com/oxn0r/ha-aciq-thermostat/issues/17)). Idle and fan only keep the fixed colors.
+- System card: on air handlers that report a raw blower speed (MrCool, about 30 to 100+), the blower
+  spins faster or slower with it instead of at one fixed speed ([#17](https://github.com/oxn0r/ha-aciq-thermostat/issues/17)).
+- README: the Blower stage sensor's raw-speed values on MrCool air handlers.
+
 ## 1.5.0 — 2026-11-28
 ### Added
 - **The system card draws your own equipment.** It used to show every system as a heat pump with a gas

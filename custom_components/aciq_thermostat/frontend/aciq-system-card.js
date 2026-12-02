@@ -18,7 +18,7 @@
  * Entity lookup, per key: entities override > device_id > prefix > the only
  * aciq_thermostat device > prefix "family_room".
  */
-const VERSION = "1.5.0";
+const VERSION = "1.5.1";
 const DOMAIN = "aciq_thermostat";
 
 // key -> [entity domain, translation_key in the integration, entity-id suffix for the prefix lookup]
@@ -155,6 +155,18 @@ class AciqSystemCard extends HTMLElement {
     return "#9aa4b1";
   }
 
+  // Coil and supply air while the compressor runs: warm or cool against the room, not a fixed band, so a
+  // heat pump turned down low (75-80 F coil, #17) still reads as heating. Idle or fan only: _tempColor.
+  _coilColor(coil, room, dir) {
+    if (coil === null) return this._tempColor(coil);
+    const ref = room ?? 70;
+    if (dir === "heat" && coil >= 95) return "#ff5a36";
+    if (dir === "heat" && coil >= ref + 3) return "#ff8a50";
+    if (dir === "cool" && coil <= 55) return "#2b8cff";
+    if (dir === "cool" && coil <= ref - 3) return "#6aa9ff";
+    return this._tempColor(coil);
+  }
+
   // Equipment to draw: card config > the System type sensor > the original dual-fuel layout
   // (YAML without the sensor, e.g. custom entity overrides).
   _equipment() {
@@ -207,8 +219,12 @@ class AciqSystemCard extends HTMLElement {
     const speed = v24 ? (stage2 ? 0.9 : 0.45) : hz / HZ_MAX;   // 24 V: 0.6 s / 1.5 s a turn
     const fanDur = outFan ? step(Math.max(0.35, 2.4 - speed * 2)) : 0;
     // stages 1-4 on ACiQ indoor units; some report a raw speed instead (e.g. 118), and 24 V has none: a medium spin
-    const blowDur = blow ? step(stage > 4 || v24 ? 0.75 : Math.max(0.3, 1.4 - ((stage || 1) - 1) * 0.3)) : 0;
-    const supplyColor = !blow ? divider : heatOn ? HOT : coil !== null ? this._tempColor(coil)
+    // a raw speed (MrCool, #17: 30 to 100+) spins in steps that divide the 3 s loop
+    const rawDur = (v) => (v < 40 ? 1.5 : v < 70 ? 1 : v < 100 ? 0.75 : 0.6);
+    const blowDur = blow ? (v24 ? 0.75 : stage > 4 ? rawDur(stage) : step(Math.max(0.3, 1.4 - ((stage || 1) - 1) * 0.3))) : 0;
+    const coilDir = heatingHP ? "heat" : comp ? "cool" : null;
+    const coilColor = this._coilColor(coil, this._num("room"), coilDir);
+    const supplyColor = !blow ? divider : heatOn ? HOT : coil !== null ? coilColor
       : comp ? (heatingHP ? "#ff8a50" : "#6aa9ff") : "#9aa4b1";
     const heatName = HEAT_NAMES[eq.heat] || "backup heat";
     const compTxt = hz ? `${hz.toFixed(0)} Hz` : v24 && comp ? `stage ${stage2 ? 2 : 1}` : "";
@@ -258,7 +274,7 @@ class AciqSystemCard extends HTMLElement {
     const hasCoilT = !!this._st("indoor_coil");
     const draw = {
       coil: (y0, y1) => `<g class="hit" data-k="indoor_coil">${box(y0, y1)}
-        <path d="M180 ${y1 - 4} L205 ${y0 + 6} L230 ${y1 - 4}" fill="none" stroke="${hasCoilT ? this._tempColor(coil) : comp ? refColor : sec}" stroke-width="3"/>
+        <path d="M180 ${y1 - 4} L205 ${y0 + 6} L230 ${y1 - 4}" fill="none" stroke="${hasCoilT ? coilColor : comp ? refColor : sec}" stroke-width="3"/>
         ${hasCoilT ? `<text x="205" y="${y1 - 8}" text-anchor="middle" class="sub">${this._t("indoor_coil", 0)}</text>` : ""}
         ${dry ? [188, 222].map((x) => `<g class="drip"><path d="M${x} ${y0 + 16} q-3.5 5 0 7 q3.5 -2 0 -7z" fill="#6aa9ff"/></g>`).join("") : ""}</g>`,
       furnace: (y0, y1) => `<g class="hit" data-k="${kHeat}">${box(y0, y1)}
