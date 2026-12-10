@@ -174,6 +174,36 @@ async def test_diagnostics(hass, aioclient_mock, mock_deployer, state) -> None:
     assert (await async_get_config_entry_diagnostics(hass, e))["preflight"] == {"error": "x"}
 
 
+
+async def test_diagnostics_collects_debug_report_when_control_off(hass, aioclient_mock, mock_deployer, state) -> None:
+    """#18, #19: while control is off, one download includes the debug report, no button press."""
+    state["control_enabled"] = False
+    state["firmware"] = "tina.tangly.20261126.091248"
+    e = await _setup(hass, aioclient_mock, state)
+    c = e.runtime_data
+    pre, _ = mock_deployer
+    pre.return_value = PreflightResult(checks=[], firmware="tina.tangly.20261126.091248")
+    with patch.object(c.deployer, "debug_report", wraps=c.deployer.debug_report) as dbg:
+        d = await async_get_config_entry_diagnostics(hass, e)
+        assert d["debug_report"]["dev_app"]["type"] == "EXEC" and dbg.call_count == 1
+        assert c.debug_report_time is not None                       # Last debug report shows it
+        await async_get_config_entry_diagnostics(hass, e)
+        assert dbg.call_count == 1                                   # same firmware: kept, not collected again
+        c.debug_report["preflight"]["firmware"] = "tina.tangly.20260314.152301"
+        await async_get_config_entry_diagnostics(hass, e)
+        assert dbg.call_count == 2                                   # report from another build: fresh one
+    c.debug_report = None
+    with patch.object(c.deployer, "debug_report", AsyncMock(side_effect=DeployError("no adb"))):
+        d = await async_get_config_entry_diagnostics(hass, e)
+    assert d["debug_report"] == "automatic collection failed: no adb"
+
+
+async def test_diagnostics_no_automatic_report_with_control(hass, aioclient_mock, mock_deployer, state) -> None:
+    e = await _setup(hass, aioclient_mock, state)
+    with patch.object(e.runtime_data.deployer, "debug_report", AsyncMock()) as dbg:
+        d = await async_get_config_entry_diagnostics(hass, e)
+    assert dbg.call_count == 0 and d["debug_report"].startswith("not collected")
+
 @pytest.mark.parametrize(
     ("mode", "eq", "cur", "expected"),
     [

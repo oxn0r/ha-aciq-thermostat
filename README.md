@@ -66,6 +66,7 @@ Want the details? Everything below explains how it works, what's verified, and h
 | ACiQ / Midea **TL04-1**, Tina Linux build `tina.tangly.20260314.152301`, communicating (HA/HB) wiring to a Midea indoor unit | **Verified**: full control and equipment data |
 | Same thermostat on build `tina.tangly.20260821.063106` (e.g. Midea-branded) | **Supported** since 1.1.1 ([#8](https://github.com/oxn0r/ha-aciq-thermostat/issues/8)): control, mode, setpoints, temperature, humidity; equipment data (outdoor unit, coils, compressor, blower, furnace, faults) since 1.1.3. Each command is checked against what the thermostat reports |
 | Same thermostat on build `tina.tangly.20251105.024132` (e.g. AC Pro-branded) | **Supported** since 1.3.1 ([#12](https://github.com/oxn0r/ha-aciq-thermostat/issues/12)): control and equipment data, tested by the reporter. Its command handling was compared with the verified build's code (same logic; only struct sizes and log line numbers differ) |
+| Same thermostat on build `tina.tangly.20261126.091248` (over-the-air update, December 2026) | **Read-only** since 1.5.2 ([#18](https://github.com/oxn0r/ha-aciq-thermostat/issues/18), [#19](https://github.com/oxn0r/ha-aciq-thermostat/issues/19)): readings and equipment data; control stays off. Its command handling was largely rewritten (utility demand-response support added), so it needs its own check before control comes back |
 | Same thermostat on another firmware build | New setups stop at pre-flight (open an issue with its output); a thermostat that updates itself after setup keeps readings, with control blocked (see [Safety](#safety)) |
 | TL04-1 wired conventionally (24 V R/C/W/Y/G), e.g. Carrier KSACN1701AAA | **Supported** since 1.1.0 ([#5](https://github.com/oxn0r/ha-aciq-thermostat/issues/5)): mode (Off, Heat, Cool, Auto, Fan only, Emergency heat), setpoint, Auto low/high, room temperature and the 24 V outputs it drives. No fan speed (single fan output) and no equipment data. Tested on a heat pump with hydronic aux heat; other 24 V setups, please report |
 | Other Midea / NetHome / Cooper & Hunter thermostats | Not supported |
@@ -156,7 +157,7 @@ You'll then see the pre-flight results. Submitting deploys the daemon.
 | System type *(diagnostic)* | sensor | the equipment the thermostat runs, e.g. *Heat pump + furnace*, *Air conditioner*, *Boiler*; the system card draws from it. Attributes: outdoor unit, heat source, indoor unit, stages, blower, and the signals used ([System types](docs/SYSTEM-TYPES.md)) |
 | Protection *(diagnostic)* | binary_sensor | the indoor unit reports a protection state. This is normal around a defrost and in limit states, and isn't counted as a fault. Attributes: raw value; last protection's value, start, end and length |
 | Power · Emergency heat | binary_sensor | |
-| Redeploy daemon · Collect debug report | button | maintenance; *Collect debug report* runs pre-flight plus the build details below and adds them to the next diagnostics download (takes ~10 s; the page shows no pop-up) |
+| Redeploy daemon · Collect debug report | button | maintenance; *Collect debug report* runs pre-flight plus the build details below and adds them to the next diagnostics download (takes ~10 s; the page shows no pop-up). While control is off, *Download diagnostics* collects it by itself |
 | Last debug report | diagnostic | when *Collect debug report* last finished; attributes: pre-flight result, failed checks, whether `dev_app` has debug info |
 | Firmware · Indoor unit firmware · Last thermostat boot · Daemon started · Clock offset · Local control enabled · Aux heat allowed · Wi-Fi signal · Indoor unit T1 · Auto state | diagnostic | *Aux heat allowed* = backup (furnace) heat permitted in the current mode (on in Heat), not burning; the last three are disabled by default |
 | Auto setpoint type · Auto heat setpoint · Auto cool setpoint · Deadband | diagnostic | *One setpoint* or *Heat/cool range*; the heat/cool setpoints are shown only while Auto holds a range |
@@ -563,14 +564,16 @@ A computer's browser is easiest, since the download is a file you attach on GitH
 **If the thermostat is set up:**
 1. Open **Settings → Devices & services → ACiQ Thermostat (Local)**, then click your thermostat's device (e.g.
    *Family Room*) to open its device page.
-2. In the **Diagnostic** card, press **Collect debug report**. Home Assistant shows no pop-up for a button. Wait
-   about 10 seconds, until **Last debug report** in the same card shows the current time. A notification also
-   appears under the **bell** in the sidebar.
+2. **Only if control works** (a bug report): in the **Diagnostic** card, press **Collect debug report**. Home
+   Assistant shows no pop-up for a button. Wait about 10 seconds, until **Last debug report** in the same card shows
+   the current time. While control is off (new firmware), skip this: step 3 collects the report by itself.
 3. On the same device page, open the **⋮** menu (top right) → **Download diagnostics**. Your browser saves a file
-   named like `config_entry-aciq_thermostat-<id>.json` (usually in *Downloads*). It includes the debug report.
+   named like `config_entry-aciq_thermostat-<id>.json` (usually in *Downloads*). It includes the debug report. While
+   control is off, the download takes about 10 seconds longer while it collects the report.
 4. Open a [bug report](https://github.com/oxn0r/ha-aciq-thermostat/issues/new?template=bug_report.yml) for a problem, or a
    [new-firmware issue](https://github.com/oxn0r/ha-aciq-thermostat/issues/new?template=new_firmware.yml) for an unsupported build.
-   Drag the file into the issue, and say what you did and when.
+   Drag the file into the issue from a browser (files attached to an email reply don't arrive), and say what you
+   did and when.
 
 Skipping step 2 still gives a useful file (state, versions, deploy and command log, recent thermostat log lines).
 The debug report adds the build details needed for a new firmware.

@@ -174,6 +174,10 @@ static struct thermostat_state cached_state = {.dev_temp_unit = 1, .zone_control
    except for two 4-byte-smaller structs and log line numbers (dev_app code fingerprints,
    2026-11-13). Equipment data from its own g_self_state address and layout. */
 #define CONTROL_FIRMWARE_1105 "tina.tangly.20251105.024132"
+/* Newer build (issues #18, #19, 2026-12-10): same AHU3 lines, but dev_app's app-command parser
+   was largely rewritten (OpenADR demand response added), so control stays off until its commands
+   are compared. Equipment data from its own g_self_state address and layout. */
+#define READ_ONLY_FIRMWARE_1126 "tina.tangly.20261126.091248"
 static char firmware_id[64] = "unknown";
 static int control_enabled = 0;
 #define MAX_ALLOWED 8
@@ -540,13 +544,24 @@ static void read_firmware_id(void) {
  * issue #8's debug report, 2026-10-29, taken while heating). CONTROL_FIRMWARE_1105's (308 bytes,
  * DWARF from issue #12's debug report) is the same up to byte 239, then lacks state_0xc6_ex's
  * two outdoor_mute members (+ padding): every member from state_0xD8 on sits 4 bytes earlier.
+ * READ_ONLY_FIRMWARE_1126's (584 bytes, DWARF from issue #19's debug report) keeps every member
+ * the verified layout has, with new ones inserted: members sit 1 byte later from
+ * state_setting.degree8Heat (89), 2 from state_running.racType (124), 3 from op_mode (125),
+ * 4 from fault_state (160) and 12 from state_0xD8 (244).
  * Only read on these builds, and only if the layout canary matches.
  */
 #define G_SELF_STATE_ADDR 0x5fa3c
 #define G_SELF_STATE_ADDR_0821 0x62c1c
 #define G_SELF_STATE_ADDR_1105 0x5f340
 #define G_SELF_STATE_SIZE 312
-#define G_SELF_STATE_TAIL 240          /* first member that moves on CONTROL_FIRMWARE_1105 */
+#define G_SELF_STATE_ADDR_1126 0x66438
+#define G_SELF_STATE_READ_MAX 336      /* largest read: the verified 312 bytes + the largest shift */
+/* where the verified layout's bytes sit on another build: from verified offset `from` on (up to
+   the next region), at from + delta */
+struct layout_region { int from, delta; };
+static const struct layout_region LAYOUT_SAME[] = {{0, 0}};
+static const struct layout_region LAYOUT_1105[] = {{0, 0}, {240, -4}};
+static const struct layout_region LAYOUT_1126[] = {{0, 0}, {89, 1}, {124, 2}, {125, 3}, {160, 4}, {244, 12}};
 struct equipment {
     int ok;
     int t4, t1, t2a, t3;           /* raw: degC = (raw - 40) / 2; 0/255 = invalid */
@@ -608,13 +623,17 @@ static int dev_mem_open(void) {
 static void read_equipment(struct equipment *eq) {
     memset(eq, 0, sizeof(*eq));
     off_t addr;
-    int shift = 0;                       /* added to offsets >= G_SELF_STATE_TAIL */
+    const struct layout_region *layout = LAYOUT_SAME;
+    size_t regions = 1;
     if (strcmp(firmware_id, VERIFIED_FIRMWARE) == 0) addr = G_SELF_STATE_ADDR;
     else if (strcmp(firmware_id, CONTROL_FIRMWARE) == 0) addr = G_SELF_STATE_ADDR_0821;
-    else if (strcmp(firmware_id, CONTROL_FIRMWARE_1105) == 0) { addr = G_SELF_STATE_ADDR_1105; shift = -4; }
-    else return;
-    unsigned char raw[G_SELF_STATE_SIZE] = {0}, b[G_SELF_STATE_SIZE] = {0};
-    const ssize_t want = G_SELF_STATE_SIZE + shift;
+    else if (strcmp(firmware_id, CONTROL_FIRMWARE_1105) == 0) {
+        addr = G_SELF_STATE_ADDR_1105; layout = LAYOUT_1105; regions = sizeof(LAYOUT_1105) / sizeof(LAYOUT_1105[0]);
+    } else if (strcmp(firmware_id, READ_ONLY_FIRMWARE_1126) == 0) {
+        addr = G_SELF_STATE_ADDR_1126; layout = LAYOUT_1126; regions = sizeof(LAYOUT_1126) / sizeof(LAYOUT_1126[0]);
+    } else return;
+    unsigned char raw[G_SELF_STATE_READ_MAX] = {0}, b[G_SELF_STATE_SIZE] = {0};
+    const ssize_t want = G_SELF_STATE_SIZE + layout[regions - 1].delta;   /* the last shift sets the end */
     ssize_t n = -1;
     for (int attempt = 0; attempt < 2 && n != want; attempt++) {
         int fd = dev_mem_open();
@@ -627,9 +646,11 @@ static void read_equipment(struct equipment *eq) {
         }
     }
     if (n != want) return;
-    /* normalise to the verified layout: the head as is, the tail moved back into place */
-    memcpy(b, raw, G_SELF_STATE_TAIL);
-    memcpy(b + G_SELF_STATE_TAIL - shift, raw + G_SELF_STATE_TAIL, (size_t)(want - G_SELF_STATE_TAIL));
+    /* normalise to the verified layout, region by region */
+    for (size_t i = 0; i < regions; i++) {
+        int from = layout[i].from, to = i + 1 < regions ? layout[i + 1].from : G_SELF_STATE_SIZE;
+        memcpy(b + from, raw + from + layout[i].delta, (size_t)(to - from));
+    }
     /* Layout canary: state_setting.TsMinSet / TsMaxSet = device limits 60 / 86 F */
     if (b[100] != 60 || b[102] != 86) return;
     eq->ok = 1;

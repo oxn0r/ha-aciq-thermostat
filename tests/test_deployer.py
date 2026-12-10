@@ -432,3 +432,10 @@ async def test_disable_removes_all_jumps(thermo: FakeThermostat) -> None:
     thermo.output_rules.append("-A OUTPUT -j ACIQ_EGRESS")                    # duplicate
     assert await d.verify_egress(False, []) == "removed"
     assert "-A OUTPUT -j ACIQ_EGRESS" not in thermo.output_rules
+
+
+def test_build_20261126_is_read_only() -> None:
+    """#18, #19: readings and equipment data, but control stays off until its commands are compared."""
+    fw = "tina.tangly.20261126.091248"
+    assert fw in READ_ONLY_FIRMWARE and fw not in CONTROL_FIRMWARE
+    assert READ_ONLY_FIRMWARE[fw].startswith("c301785ce7cc2f85")

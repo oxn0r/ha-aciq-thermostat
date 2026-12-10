@@ -577,6 +577,53 @@ V24_TESTS.append((_t_control_1105, lambda: AHU3.format(ts=ts(), power=1, mode=4,
                   "tina.tangly.20251105.024132"))                                       # control since 1.3.1
 
 
+
+# Firmware tina.tangly.20261126.091248 (issues #18, #19): g_self_state at 0x66438, 584 bytes, every
+# verified member present with new ones inserted (+1 from 89, +2 from 124, +3 from 125, +4 from 160,
+# +12 from 244). Control stays off: the app-command parser changed.
+def _to_1126(verified: bytes) -> bytes:
+    out = bytearray(324)
+    regions = [(0, 0), (89, 1), (124, 2), (125, 3), (160, 4), (244, 12)]
+    for i, (frm, delta) in enumerate(regions):
+        to = regions[i + 1][0] if i + 1 < len(regions) else 312
+        out[frm + delta:to + delta] = verified[frm:to]
+    return bytes(out)
+
+
+STATE_1126_FROM_0821 = _to_1126(STATE_0821)
+# issue #19's own debug report (first 324 bytes, serial zeroed): Heat 21 C, equipment idle
+STATE_1126 = bytes.fromhex(
+    "000d0000000000000000000000000000000000000000000000000000000000000000000000000000000000020900000000000000"
+    "000000000001011601000000010100000101000000000000000000000000000000000000010100000000010400040315003c0156"
+    "013600000100000000000000010001000100010000000000ff000004000300001554500036000000000000000000000000000000"
+    "0000000000000000000000000000000001000000080300000000000000000000000001000000000000000100a2082f0000283400"
+    "0000000000000000010001000100000000ff00000000a2080000000100000000c110000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffff2003050005f1f7f700000000"
+    "000000000000000000000000")
+
+
+def _t_equipment_1126(d: Daemon) -> None:
+    s = d.get("/api/state")
+    assert not s["control_enabled"], s
+    eq = s["equipment"]
+    assert eq["available"], eq
+    assert (eq["outdoor_temp"], eq["indoor_unit_t1"], eq["indoor_coil_temp"], eq["outdoor_coil_temp"]) == \
+        (44.6, 71.6, 68.0, 44.6), eq
+    assert eq["compressor_hz"] == 0 and not eq["blower_on"] and not eq["furnace_on"], eq
+    assert eq["fault_codes"] == [0, 0, 0, 0] and eq["protect_state"] == 0, eq
+    code, r = d.post("/api/control", {"temperature": 70})
+    assert code == 400 and "control disabled" in r["error"], r
+
+
+V24_TESTS.append((_t_equipment_0821, lambda: AHU3.format(ts=ts(), power=1, mode=4, auto=4, sp=72),
+                  "tina.tangly.20261126.091248", (0x66438, STATE_1126_FROM_0821)))  # every field remapped
+V24_TESTS.append((_t_equipment_1126, lambda: AHU3.format(ts=ts(), power=1, mode=4, auto=4, sp=72),
+                  "tina.tangly.20261126.091248", (0x66438, STATE_1126)))
+V24_TESTS.append((_t_equipment_canary, lambda: AHU3.format(ts=ts(), power=1, mode=4, auto=4, sp=72),
+                  "tina.tangly.20261126.091248", (0x5fa3c, STATE_1126)))              # wrong address: no data
+V24_TESTS.append((_t_unknown_firmware, lambda: AHU3.format(ts=ts(), power=1, mode=4, auto=4, sp=72),
+                  "tina.tangly.20261126.091248"))                                     # read-only: control off
+
 # Issue #13: Heat follows the thermostat's aux_heat_open setting (key 0x1f, value byte 41)
 HEAT_FRAME = "aa2e4400000000000202d0050200000001044100000001026700000001020100000001031f000000010b00005f5a17"
 

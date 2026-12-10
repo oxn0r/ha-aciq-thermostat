@@ -68,7 +68,10 @@ CONTROL_FIRMWARE = {
 }
 # Builds whose state can be read (same status lines; the daemon has the g_self_state address and
 # layout) but whose command parser hasn't been compared yet: set up read-only, control stays off.
-READ_ONLY_FIRMWARE: dict[str, str] = {}
+READ_ONLY_FIRMWARE = {
+    # app-command parser largely rewritten (OpenADR added); g_self_state members shifted (#19)
+    "tina.tangly.20261126.091248": "c301785ce7cc2f852a8f9edbb96a5e42d35e69a8276f3405b8130567aa3e056c",  # #18, #19
+}
 
 # Diagnostics: recent dev_app/meiju state and command lines from the thermostat log (no
 # msmart lines, which carry network details)

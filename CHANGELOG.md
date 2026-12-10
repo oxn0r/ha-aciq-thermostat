@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.5.2 — 2026-12-10
+### Added
+- Thermostat build `tina.tangly.20261126.091248` (an over-the-air update in December 2026) is supported
+  **read-only** ([#18](https://github.com/oxn0r/ha-aciq-thermostat/issues/18),
+  [#19](https://github.com/oxn0r/ha-aciq-thermostat/issues/19)): readings and equipment data (outdoor unit,
+  coils, compressor, blower, furnace, faults) come back. Control stays off: this build's command handling
+  was largely rewritten (it adds utility demand-response support), so it needs its own check first.
+- **One download is enough for a new firmware.** While control is off, *Download diagnostics* collects the
+  debug report by itself (about 10 seconds longer), so there's no button to press first. It's the same
+  read-only report as before, and the file still only goes where you attach it.
+### Changed
+- The *firmware changed* repair, the new-firmware issue form and the README say to just download
+  diagnostics, and to attach the file from a browser (attachments sent by email reply don't arrive).
+
 ## 1.5.1 — 2026-12-02
 ### Fixed
 - System card: while the heat pump runs, the indoor coil and supply air are colored against the room

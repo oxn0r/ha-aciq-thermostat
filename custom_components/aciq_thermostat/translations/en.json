@@ -80,7 +80,7 @@
   "issues": {
     "firmware_unverified": {
       "title": "Thermostat firmware changed — local control disabled",
-      "description": "The thermostat reports firmware {firmware}, but control is verified only on {verified}. Readings still work; control is blocked until this build is verified.\n\nTo get it supported: on the thermostat's device page press **Collect debug report**, then ⋮ → **Download diagnostics**, and attach the file to a new-firmware issue (Learn more)."
+      "description": "The thermostat reports firmware {firmware}, but control is verified only on {verified}. Readings still work; control is blocked until this build is verified.\n\nTo get it supported: on the thermostat's device page open ⋮ → **Download diagnostics** (while control is off, the download includes the debug report by itself and takes about 10 seconds longer), and attach the file to a new-firmware issue (Learn more)."
     },
     "deploy_failed": {
       "title": "Could not start the thermostat API daemon",

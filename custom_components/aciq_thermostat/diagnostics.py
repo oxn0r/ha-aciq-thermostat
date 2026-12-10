@@ -20,9 +20,17 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: AciqCon
     c = entry.runtime_data
     preflight: dict[str, Any]
     recent_log: list[str] | dict[str, str]
+    report: dict[str, Any] | str | None = c.debug_report
     if c.adb_down:                                   # #14: don't wait on ADB that isn't there
         preflight = recent_log = {"error": "ADB unavailable"}
     else:
+        if _wants_debug_report(c):
+            # control is off on this build: include the debug report without a button press
+            # (#18, #19), so one download is all a new-firmware report needs
+            try:
+                report = await c.async_collect_debug_report()
+            except DeployError as err:
+                report = f"automatic collection failed: {err}"
         try:
             preflight = await c.async_run_preflight()
         except DeployError as err:
@@ -70,6 +78,16 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: AciqCon
         # state and command lines from the thermostat's own log window (1-3 minutes), so testers
         # don't need ADB: make the changes, then download diagnostics right away
         "recent_log": recent_log,
-        # deep build details for supporting new firmware: press "Collect debug report" first
-        "debug_report": c.debug_report or "not collected (press the Collect debug report button, then download again)",
+        # deep build details for supporting new firmware: collected automatically while control
+        # is off, otherwise by the Collect debug report button
+        "debug_report": report or "not collected (press the Collect debug report button, then download again)",
     }, TO_REDACT)
+
+
+def _wants_debug_report(c: Any) -> bool:
+    """Control is off (unverified or read-only build) and no report exists for this firmware yet."""
+    data = c.data or {}
+    if data.get("control_enabled") is not False:
+        return False
+    have = c.debug_report
+    return have is None or have.get("preflight", {}).get("firmware") != data.get("firmware")
