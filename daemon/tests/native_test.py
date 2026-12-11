@@ -580,7 +580,7 @@ V24_TESTS.append((_t_control_1105, lambda: AHU3.format(ts=ts(), power=1, mode=4,
 
 # Firmware tina.tangly.20261126.091248 (issues #18, #19): g_self_state at 0x66438, 584 bytes, every
 # verified member present with new ones inserted (+1 from 89, +2 from 124, +3 from 125, +4 from 160,
-# +12 from 244). Control stays off: the app-command parser changed.
+# +12 from 244). Control since 1.5.3b1 (the app's commands parse and land as on the verified build).
 def _to_1126(verified: bytes) -> bytes:
     out = bytearray(324)
     regions = [(0, 0), (89, 1), (124, 2), (125, 3), (160, 4), (244, 12)]
@@ -603,16 +603,12 @@ STATE_1126 = bytes.fromhex(
 
 
 def _t_equipment_1126(d: Daemon) -> None:
-    s = d.get("/api/state")
-    assert not s["control_enabled"], s
-    eq = s["equipment"]
+    eq = d.get("/api/state")["equipment"]
     assert eq["available"], eq
     assert (eq["outdoor_temp"], eq["indoor_unit_t1"], eq["indoor_coil_temp"], eq["outdoor_coil_temp"]) == \
         (44.6, 71.6, 68.0, 44.6), eq
     assert eq["compressor_hz"] == 0 and not eq["blower_on"] and not eq["furnace_on"], eq
     assert eq["fault_codes"] == [0, 0, 0, 0] and eq["protect_state"] == 0, eq
-    code, r = d.post("/api/control", {"temperature": 70})
-    assert code == 400 and "control disabled" in r["error"], r
 
 
 V24_TESTS.append((_t_equipment_0821, lambda: AHU3.format(ts=ts(), power=1, mode=4, auto=4, sp=72),
@@ -621,8 +617,8 @@ V24_TESTS.append((_t_equipment_1126, lambda: AHU3.format(ts=ts(), power=1, mode=
                   "tina.tangly.20261126.091248", (0x66438, STATE_1126)))
 V24_TESTS.append((_t_equipment_canary, lambda: AHU3.format(ts=ts(), power=1, mode=4, auto=4, sp=72),
                   "tina.tangly.20261126.091248", (0x5fa3c, STATE_1126)))              # wrong address: no data
-V24_TESTS.append((_t_unknown_firmware, lambda: AHU3.format(ts=ts(), power=1, mode=4, auto=4, sp=72),
-                  "tina.tangly.20261126.091248"))                                     # read-only: control off
+V24_TESTS.append((_t_control_1105, lambda: AHU3.format(ts=ts(), power=1, mode=4, auto=4, sp=72),
+                  "tina.tangly.20261126.091248"))                                     # control since 1.5.3b1
 
 # Issue #13: Heat follows the thermostat's aux_heat_open setting (key 0x1f, value byte 41)
 HEAT_FRAME = "aa2e4400000000000202d0050200000001044100000001026700000001020100000001031f000000010b00005f5a17"

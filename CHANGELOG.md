@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.3b1 — 2026-12-11 (test build)
+### Added
+- **Control** on build `tina.tangly.20261126.091248`
+  ([#18](https://github.com/oxn0r/ha-aciq-thermostat/issues/18),
+  [#19](https://github.com/oxn0r/ha-aciq-thermostat/issues/19)): mode, setpoint, Aux Heat and fan speed.
+  This build rewrote much of its command handling, but in #19's capture the phone app's mode, Aux Heat and
+  fan commands log the same keys and values and take effect the same way as on the verified build. The
+  integration reads each command back and reports any that didn't land. Setpoint isn't in the capture yet,
+  which is the main thing this test build checks.
+
 ## 1.5.2 — 2026-12-10
 ### Added
 - Thermostat build `tina.tangly.20261126.091248` (an over-the-air update in December 2026) is supported

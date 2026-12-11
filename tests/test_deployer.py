@@ -434,8 +434,8 @@ async def test_disable_removes_all_jumps(thermo: FakeThermostat) -> None:
     assert "-A OUTPUT -j ACIQ_EGRESS" not in thermo.output_rules
 
 
-def test_build_20261126_is_read_only() -> None:
-    """#18, #19: readings and equipment data, but control stays off until its commands are compared."""
+def test_build_20261126_has_control() -> None:
+    """#18, #19: read-only in 1.5.2; control since 1.5.3b1 after #19's app-command capture."""
     fw = "tina.tangly.20261126.091248"
-    assert fw in READ_ONLY_FIRMWARE and fw not in CONTROL_FIRMWARE
-    assert READ_ONLY_FIRMWARE[fw].startswith("c301785ce7cc2f85")
+    assert fw in CONTROL_FIRMWARE and fw not in READ_ONLY_FIRMWARE
+    assert CONTROL_FIRMWARE[fw].startswith("c301785ce7cc2f85")
