@@ -66,7 +66,7 @@ CONTROL_FIRMWARE = {
     "tina.tangly.20260821.063106": "b5a264939ec23c97e9e386cc07b89aca0fd2e91ce49dd91083631a8854f550c4",  # #8
     "tina.tangly.20251105.024132": "18184bc6ba270902881b10b21dfde778e0727a2ef87754c7317a3d729cfdb3fa",  # #12
     # app-command parser largely rewritten (OpenADR added), but the app's commands parse and land the
-    # same way (#19's capture); test builds 1.5.3b*, each command read back
+    # same way (#19's capture), and HA's setpoint, mode, emergency heat and fan commands were tested (#19)
     "tina.tangly.20261126.091248": "c301785ce7cc2f852a8f9edbb96a5e42d35e69a8276f3405b8130567aa3e056c",  # #18, #19
 }
 # Builds whose state can be read (same status lines; the daemon has the g_self_state address and

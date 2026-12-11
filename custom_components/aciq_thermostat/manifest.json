@@ -27,5 +27,5 @@
   "requirements": [
     "adb-shell[async]>=0.4.4"
   ],
-  "version": "1.5.3b1"
+  "version": "1.5.3"
 }
